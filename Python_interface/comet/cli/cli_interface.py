@@ -32,6 +32,9 @@ def main():
                         help="Axial pixel size in nm for --format h5 output (default: same as --pixelsize_nm)")
     parser.add_argument("--display", action="store_true", help="Display intermediate results during processing")
     parser.add_argument("--max_locs_per_segment", "-mlpseg", type=int, default=None)
+    parser.add_argument("--remove_beads", action="store_true",
+                        help="Thin out fiducial beads before estimating the drift, so they cannot blow up "
+                             "the number of pairs. All localizations are still corrected.")
     parser.add_argument("--mode", choices=["cuda", "cuda_qc", "cpu", "torch", "torch_qc"], default=None,
                         help="Compute backend (default: fastest available on this machine)")
     args = parser.parse_args()
@@ -58,6 +61,7 @@ def main():
         target_sigma_nm=args.target_sigma_nm,
         max_drift_nm=args.max_drift_nm,
         max_locs_per_segment=args.max_locs_per_segment,
+        remove_beads=args.remove_beads,
         boxcar_width=args.boxcar_width,
         return_corrected_locs=True,
         interpolation_method=args.interpolation,

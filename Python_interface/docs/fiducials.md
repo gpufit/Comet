@@ -427,8 +427,14 @@ grid (49.6 nm median error). The difference is selectivity, not speed.
 
 ## Using it with COMET
 
-Nothing is automatic — the detection is a separate step you invoke, and COMET
-is unchanged either way. The two normal uses:
+If all you need is to keep beads from blowing up the pair count, COMET does that
+itself: `comet_run_kd(..., remove_beads=True)` thins them out of the estimate
+in a fraction of a second, without needing the field of view, and corrects
+every localization. See [Bead removal](beads.md). `comet_fiducials` is for
+reviewing beads, removing them completely, or using them as the reference.
+
+Nothing here is automatic — the detection is a separate step you invoke, and
+COMET is unchanged either way. The two normal uses:
 
 ```python
 from comet import comet_run_kd

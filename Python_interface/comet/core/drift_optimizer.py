@@ -9,6 +9,7 @@ from scipy.ndimage import convolve
 from scipy.optimize import minimize
 from comet.core._dialogs import ask_save_filename
 from comet.core.backends import best_backend
+from comet.core.beads import thin_beads
 from comet.core.cuda_wrapper import cuda_wrapper_chunked
 from comet.core.cuda_wrapper.cuda_wrapper_qc import cuda_wrapper_chunked_qc
 from comet.core.pair_indices import pair_indices_kdtree
@@ -97,6 +98,11 @@ class RunDetails:
         outside it take the drift at the nearer end.
     timings_s : dict
         Wall-clock seconds per stage.
+    beads : BeadReport or None
+        With ``remove_beads=True``, the beads found and the localizations
+        removed from them (see :func:`comet.thin_beads`); None otherwise.
+        `segmentation` and `n_pairs` then describe the localizations the drift
+        was estimated from, without the removed ones.
     """
 
     segmentation: object = None
@@ -115,6 +121,7 @@ class RunDetails:
     backend: object = None
     frame_range: object = None
     timings_s: dict = field(default_factory=dict)
+    beads: object = None
 
 
 def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segment=None,
@@ -124,7 +131,7 @@ def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segm
                  save_correction_details=False, pixelsize_nm=160.0, pixelsize_z_nm=None,
                  interpolation_method='cubic', mode=None, min_max_frames=None,
                  pair_indices_safety_check=False, interactive=False,
-                 progress=None, return_details=False, random_state=None):
+                 progress=None, return_details=False, random_state=None, remove_beads=False):
     """
         Run COMET drift correction end-to-end.
 
@@ -189,6 +196,9 @@ def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segm
             before the ``"apply"`` stage, so a run stopped earlier leaves it
             untouched. ``info`` is a dict. The stages, in order:
 
+            ``"beads"``
+                n_beads, n_locs_removed, n_bead_locs -- only with
+                ``remove_beads=True``.
             ``"segmentation"``
                 n_segments, n_locs_valid, median_locs_per_segment.
             ``"pairs_start"``
@@ -216,6 +226,18 @@ def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segm
             Seeds the random choice of localizations when `max_locs_per_segment`
             caps a window, so that a capped run is reproducible. None keeps
             using NumPy's global random state, as before.
+        remove_beads : bool, default=False
+            Thin out fiducial beads before the drift is estimated, so that they
+            cannot blow up the number of pairs. Bins of a histogram at
+            `max_drift_nm` that hold more than 4x the localizations of the
+            busiest ordinary bins are taken to be beads, and each bead keeps
+            that many localizations, chosen evenly in time: a bead that moves
+            with the sample still helps the estimate, and one that moves on its
+            own cannot steer it. Turn it on for data with beads; on bead-free
+            data it removes nothing or next to nothing. Every localization,
+            beads included, is still corrected and returned.
+            ``details.beads`` reports what was found; see
+            :func:`comet.thin_beads`.
 
         Returns
         -------
@@ -239,10 +261,25 @@ def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segm
     if min_max_frames is None:
         min_max_frames = (int(loc_frames.min()), int(loc_frames.max()))
 
+    # Beads: thin them out of the localizations the drift is estimated from.
+    # The correction below still applies to every localization in `dataset`.
+    estimation_set = dataset
+    if remove_beads:
+        t0 = time.time()
+        keep, details.beads = thin_beads(dataset, max_drift_nm)
+        details.timings_s["beads"] = time.time() - t0
+        beads = details.beads
+        _log(display, f"Bead removal: {beads.n_beads} bead(s), {beads.n_locs_removed:,} of their "
+                      f"{beads.n_bead_locs:,} localizations removed.")
+        _report(progress, "beads", n_beads=beads.n_beads, n_locs_removed=beads.n_locs_removed,
+                n_bead_locs=beads.n_bead_locs)
+        if beads.n_locs_removed:
+            estimation_set = dataset[keep]
+
     # Segment the dataset based on frame numbers into time windows
 
     result, sorted_dataset, idx_i, idx_j, pair_info = segmentation_and_pair_indices_wrapper(
-        dataset, segmentation_var, segmentation_mode, max_drift_nm, max_locs_per_segment,
+        estimation_set, segmentation_var, segmentation_mode, max_drift_nm, max_locs_per_segment,
         pair_indices_safety_check=pair_indices_safety_check, interactive=interactive, verbose=display,
         progress=progress, random_state=random_state, return_info=True)
     details.segmentation = result

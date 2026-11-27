@@ -35,6 +35,16 @@ class TestArgumentHandling:
         assert result.returncode != 0
         assert "Unsupported input format" in result.stderr
 
+    def test_remove_beads_flag_runs(self, tmp_path, thunderstorm_csv):
+        out = tmp_path / "out.csv"
+
+        result = run_cli("-i", str(thunderstorm_csv), "-o", str(out), "--format", "csv",
+                         "-sm", "2", "-sv", "2", "-isig", "120", "-tsig", "10",
+                         "-d", "100", "--mode", "cpu", "--remove_beads")
+
+        assert result.returncode == 0, result.stderr
+        assert out.exists()
+
     def test_extension_check_is_case_insensitive(self, tmp_path, thunderstorm_csv):
         upper = tmp_path / "UPPER.CSV"
         upper.write_text(thunderstorm_csv.read_text())

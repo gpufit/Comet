@@ -19,6 +19,23 @@ refused at install time.
 
 ## [Unreleased]
 
+### Added
+
+- **Bead removal: `comet_run_kd(..., remove_beads=True)`** and the CLI's
+  `--remove_beads`. Fiducial beads make the pair count explode -- a bead
+  localized in each of 12,000 frames adds 73 million pairs. Beads are found as
+  the bins of a histogram at `max_drift_nm` holding more than 4x the busiest
+  ordinary bins, touching bins forming one bead, and each is thinned evenly in
+  time to that level before the pair search; with very many beads a budget
+  keeps them from adding more pairs than the ordinary field holds. The beads are
+  left out of the estimate only: every localization is corrected. On COMET's
+  1.08 M-localization test set, 30 synthetic beads took the pair count from
+  2.4 billion to 90 M (82 M without beads), and two beads moving on their own,
+  which pulled the drift 36 nm off, left it within 0.4 nm. About 0.3 s per
+  million localizations. `RunDetails.beads` reports what was found, the
+  progress callback gains a `"beads"` stage, and `comet.thin_beads()` /
+  `comet.BeadReport` are public for use on their own. See `docs/beads.md`.
+
 ## [1.2.0] - 2026-10-09
 
 ### Added

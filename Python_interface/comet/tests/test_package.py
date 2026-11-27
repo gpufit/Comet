@@ -18,6 +18,7 @@ from comet.tests.conftest import run_python
 PUBLIC_MODULES = [
     "comet",
     "comet.core.backends",
+    "comet.core.beads",
     "comet.core.cpu_wrapper",
     "comet.core.drift_optimizer",
     "comet.core.experimental",

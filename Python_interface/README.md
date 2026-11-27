@@ -134,6 +134,18 @@ COMET segments data temporally before estimating drift.
 Choose a parameter that gives you enough windows to resolve the drift, but
 enough localizations per window to constrain it.
 
+## Bead removal
+
+Fiducial beads can make the number of pairs explode: a bead localized in each
+of 12,000 frames adds 73 million. `comet_run_kd(..., remove_beads=True)` (or
+`--remove_beads`) finds beads as the hottest spots of a histogram binned at
+`max_drift_nm` and thins each one, evenly in time, to the occupancy of the
+busiest ordinary structure, before the pairs are searched. Every localization
+is still corrected. On COMET's test data with 30 synthetic beads the pair count
+fell from 2.4 billion to 90 million (82 million without beads); two beads moving
+on their own, which pulled the drift 36 nm off, no longer did. See
+[docs/beads.md](docs/beads.md).
+
 ## Automatic fiducial detection
 
 `comet_fiducials` is a standalone package shipped alongside COMET that locates

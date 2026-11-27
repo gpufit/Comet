@@ -30,6 +30,7 @@ from comet.core.backends import (
     describe_backends,
     torch_available,
 )
+from comet.core.beads import BeadReport, thin_beads
 from comet.core.drift_optimizer import RunDetails, comet_run_kd
 from comet.core.io_utils import (
     correct_and_save_thunderstorm_csv,
@@ -46,6 +47,9 @@ __all__ = [
     "comet_run_kd",
     "RunDetails",
     "segmentation_wrapper",
+    # beads
+    "thin_beads",
+    "BeadReport",
     # io
     "load_thunderstorm_csv",
     "load_normal_molecule_set",

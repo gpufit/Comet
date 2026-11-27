@@ -79,6 +79,25 @@ numbers of runs, evaluations and pairs, the backend and the time per stage.
       show_signature: true
       separate_signature: true
 
+## Bead removal
+
+`comet_run_kd(..., remove_beads=True)` thins fiducial beads out of the estimate
+so they cannot blow up the pair count; see [Bead removal](beads.md).
+
+::: comet.core.beads.thin_beads
+    options:
+      show_root_heading: true
+      show_root_full_path: false
+      heading_level: 3
+      show_signature: true
+      separate_signature: true
+
+::: comet.core.beads.BeadReport
+    options:
+      show_root_heading: true
+      show_root_full_path: false
+      heading_level: 3
+
 ## Automatic fiducial detection
 
 Standalone: `comet_fiducials` imports nothing from `comet`. See

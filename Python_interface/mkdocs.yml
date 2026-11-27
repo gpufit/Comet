@@ -21,6 +21,7 @@ nav:
   - I/O: io.md
   - FAQ: faq.md
   - Data model: data-model.md
+  - Bead removal: beads.md
   - Fiducial detection: fiducials.md
   - API reference: api.md
 
