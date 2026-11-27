@@ -94,7 +94,7 @@ class RunDetails:
     backend : str
         The compute backend that ran.
     frame_range : tuple of int
-        First and last frame the per-frame drift is interpolated over; frames
+        First and last supported fit frame within the requested interval; frames
         outside it take the drift at the nearer end.
     timings_s : dict
         Wall-clock seconds per stage.
@@ -187,8 +187,8 @@ def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segm
         min_max_frames : (int, int) or None, default=None
             First and last frame of the acquisition; None takes them from
             `dataset`. The returned drift has a row for every frame from 0 to the
-            last; rows before the first frame take the drift at the first frame
-            rather than an extrapolation of the spline.
+            last. Outside the fitted frame range, rows take the nearest supported
+            endpoint value, including when bead removal or sampling omits an endpoint.
         progress : callable or None, default=None
             Called as ``progress(stage, info)`` while the run proceeds, for an
             application to show progress and to cancel: whatever it raises
@@ -341,9 +341,12 @@ def comet_run_kd(dataset, segmentation_mode, segmentation_var, max_locs_per_segm
     # Frames before the first and after the last localization are not
     # extrapolated: a cubic spline grows without bound there, and nothing is
     # measured to say what the drift was. They take the drift at the nearer end.
+    fit_frames = estimation_set[result.loc_valid, -1]
+    fit_range = (max(min_max_frames[0], int(fit_frames.min())),
+                 min(min_max_frames[1], int(fit_frames.max())))
     drift_interp = interpolate_drift(result.center_frames[vld_tp], drift_est[vld_tp], frame_interp,
-                                     method=interpolation_method, clamp_range=min_max_frames)
-    details.frame_range = (int(min_max_frames[0]), int(min_max_frames[1]))
+                                     method=interpolation_method, clamp_range=fit_range)
+    details.frame_range = fit_range
     drift_interp_with_frames = np.hstack((drift_interp, frame_interp[:, np.newaxis]))
     details.timings_s["interpolation"] = time.time() - t0
 

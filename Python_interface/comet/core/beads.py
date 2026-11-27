@@ -17,8 +17,8 @@ deliberate:
   localizations it keeps still contribute it;
 * a bead that moves on its own is reduced to a handful of localizations among
   many, so it cannot steer the estimate;
-* no bead keeps more localizations than ordinary structure holds in the same
-  area, so the pair count stays bounded however many beads there are.
+* squared occupancies of ordinary bins provide a reference for reducing the
+  cap further in fields with many beads.
 
 Beads that wander far spread over many bins, add few pairs, and are left alone.
 The cost is one ``np.unique`` over the localizations and a sort of the bead
@@ -89,9 +89,7 @@ class BeadReport:
     reference : float
         Occupancy of the busiest ordinary bins.
     budget_limited : bool
-        True when there are so many beads that `cap` was lowered below
-        `threshold`, so that the beads together add no more pairs than the
-        ordinary field holds.
+        True when the occupancy-based estimate lowered `cap` below `threshold`.
     bin_size_nm : float
         The histogram bin, which is `max_drift_nm`.
     n_bins : int
@@ -136,9 +134,9 @@ def thin_beads(dataset, max_drift_nm, factor=BEAD_FACTOR):
     Bins the localizations at `max_drift_nm` (in x, y and z; 2D data has a
     single z layer). A bin holding more than `factor` times the busiest
     ordinary bins is part of a bead, and touching such bins are one bead. Each
-    bead keeps at most that many localizations, chosen evenly in time; when
-    there are so many beads that they would together add more pairs than the
-    ordinary field holds, every bead keeps fewer. Everything else is kept.
+    bead keeps at most that many localizations, chosen evenly in time. An
+    occupancy-based estimate can lower the cap further for fields with many
+    beads. Everything else is kept.
 
     Parameters
     ----------
@@ -209,8 +207,7 @@ def thin_beads(dataset, max_drift_nm, factor=BEAD_FACTOR):
     member_bead = bead[members]
     locs_per_bead = np.bincount(member_bead, minlength=n_beads)
 
-    # Beads may add no more pairs than the ordinary field holds:
-    # n_beads * cap**2 <= sum of n**2 over the ordinary bins.
+    # Use squared bin occupancies as a proxy for the load from neighbor pairs.
     ordinary = np.ones(len(counts), dtype=bool)
     ordinary[hot] = False
     budget = float(np.sqrt(np.sum(counts[ordinary].astype(float) ** 2) / n_beads))
@@ -236,5 +233,5 @@ def thin_beads(dataset, max_drift_nm, factor=BEAD_FACTOR):
     report.locs_per_bead = locs_per_bead
     report.centers_nm = centers
     report.cap = cap
-    report.budget_limited = bool(budget < threshold)
+    report.budget_limited = bool(cap < threshold)
     return keep, report

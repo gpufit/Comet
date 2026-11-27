@@ -82,7 +82,10 @@ numbers of runs, evaluations and pairs, the backend and the time per stage.
 ## Bead removal
 
 `comet_run_kd(..., remove_beads=True)` thins fiducial beads out of the estimate
-so they cannot blow up the pair count; see [Bead removal](beads.md).
+to reduce the pair count. When squared bin occupancies indicate a high
+bead-pair load, the cap per bead decreases and
+`details.beads.budget_limited` is true. Read `details.n_pairs` for the
+actual count used in the fit. See [Bead removal](beads.md).
 
 ::: comet.core.beads.thin_beads
     options:

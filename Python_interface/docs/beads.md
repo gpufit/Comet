@@ -39,9 +39,11 @@ source — spread only by the drift — lands in one or two bins.
 3. **Each bead is thinned**, evenly in time, to 4× the reference. It is
    deterministic: the kept localizations are evenly spaced through the bead's
    frames.
-4. **A budget** covers fields with very many beads: all beads together may add
-   no more pairs than the ordinary field holds. When that binds, every bead
-   keeps fewer, and `details.beads.budget_limited` is True.
+4. **An occupancy-based budget** sets a shared cap using the square root of
+   the sum of squared ordinary-bin counts divided by the number of beads.
+   The cap stays between one and the detection threshold.
+   `details.beads.budget_limited` is true when this lowers the cap below the
+   threshold. Actual pair counts depend on distances within and across bins.
 
 Thinning rather than deleting is deliberate. A bead that moves with the sample
 is good evidence of the drift, and the few hundred localizations it keeps

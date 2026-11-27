@@ -164,6 +164,19 @@ class TestBeads:
 
 
 class TestManyBeads:
+    def test_budget_uses_occupancy_in_a_field_without_neighbor_pairs(self):
+        field = np.zeros((200, 4))
+        field[:, 0] = np.arange(200) * 3 * R
+        beads = np.zeros((2000, 4))
+        beads[:, 0] = -3 * R * (1 + np.arange(2000) // 100)
+        beads[:, 3] = np.arange(2000) % 100
+        data = np.vstack([field, beads])
+        keep, report = thin_beads(data, R)
+        assert report.n_beads == 20 and report.budget_limited
+        assert report.cap == pytest.approx(np.sqrt(len(field) / 20))
+        assert count_pairs(field[:, :3], R) == 0
+        assert count_pairs(data[keep, :3], R) == 60
+
     def test_the_budget_lowers_the_cap(self):
         # beads in a sparse field: thinning each to `threshold` would still give
         # them more pairs than the field holds
@@ -174,7 +187,7 @@ class TestManyBeads:
         keep, report = thin_beads(data, R)
         assert report.n_beads == len(centres)
         assert report.budget_limited and report.cap < report.threshold
-        # the beads' share of pairs is at most the ordinary bins' own
+        # The cap bounds the sum-of-squares occupancy proxy.
         _, _, _, counts = comet.core.beads._bin_index(data[:, :3], R)
         ordinary = counts[counts <= report.threshold].astype(float)
         assert report.n_beads * report.cap ** 2 <= np.sum(ordinary ** 2) * 1.0001
@@ -240,6 +253,20 @@ class TestCometRun:
         assert drift_residual_nm(on, gt) < TOLERANCE_NM
         assert details.beads.n_beads == 1 and details.beads.n_locs_removed > 0
         assert "beads" in details.timings_s
+
+    @pytest.mark.parametrize("isolated_frame, boundary", [(0, 1000), (2100, 1049)])
+    def test_removed_endpoint_uses_nearest_fitted_frame(self, isolated_frame, boundary):
+        data, _ = _small_with_bead(-1, per_frame=30)
+        data[:, -1] += 1000
+        data[-1, -1] = isolated_frame
+        keep, _ = thin_beads(data, RUN_KWARGS["max_drift_nm"])
+        assert not keep[-1]
+        drift, corrected, details = comet_run_kd(
+            data.copy(), remove_beads=True, return_details=True,
+            return_corrected_locs=True, **RUN_KWARGS)
+        assert details.frame_range == (1000, 1049)
+        np.testing.assert_array_equal(drift[isolated_frame, :3], drift[boundary, :3])
+        np.testing.assert_allclose(corrected[:, :3], data[:, :3] - drift[data[:, -1].astype(int), :3])
 
     def test_every_localization_is_still_corrected(self):
         data, gt = _small_with_bead(-1)
