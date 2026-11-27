@@ -58,6 +58,7 @@ class TestBeadFreeData:
         keep, report = thin_beads(data, R)
         assert keep.all()
         assert report.n_beads == 0 and report.n_locs_removed == 0
+        assert report.in_bead.shape == keep.shape and not report.in_bead.any()
         assert report.skipped_reason is None
         assert np.isfinite(report.threshold) and report.threshold == report.cap
 
@@ -93,6 +94,15 @@ class TestBeads:
         field_removed = np.count_nonzero(~keep[owner < 0])
         assert field_removed <= 0.001 * np.count_nonzero(owner < 0)
         assert report.n_locs_removed == np.count_nonzero(~keep)
+
+    def test_in_bead_marks_every_bead_localization(self):
+        data, owner, _ = _with_beads(6)
+        keep, report = thin_beads(data, R)
+        assert report.in_bead.shape == keep.shape
+        assert np.count_nonzero(report.in_bead) == report.n_bead_locs
+        assert keep[~report.in_bead].all()            # only bead rows are removed
+        assert np.mean(report.in_bead[owner >= 0]) > 0.85
+        assert np.mean(report.in_bead[owner < 0]) < 0.001
 
     def test_pair_count_returns_to_the_bead_free_level(self):
         data, owner, _ = _with_beads(6)

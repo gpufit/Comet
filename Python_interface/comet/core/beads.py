@@ -78,6 +78,9 @@ class BeadReport:
     centers_nm : ndarray of shape (n_beads, 3)
         Mean position of each bead's localizations, before thinning. The cloud
         includes the drift, so this is where the bead sits on average.
+    in_bead : ndarray of bool, shape (N,)
+        True for every localization of a bead, kept or removed -- to leave the
+        beads out of an export, for example.
     cap : float
         Localizations each bead keeps (at most).
     threshold : float
@@ -103,6 +106,7 @@ class BeadReport:
     n_bead_locs: int = 0
     locs_per_bead: object = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
     centers_nm: object = field(default_factory=lambda: np.zeros((0, 3)))
+    in_bead: object = field(default_factory=lambda: np.zeros(0, dtype=bool))
     cap: float = float("inf")
     threshold: float = float("inf")
     reference: float = float("nan")
@@ -169,7 +173,7 @@ def thin_beads(dataset, max_drift_nm, factor=BEAD_FACTOR):
         raise ValueError("dataset must have shape (N, >=4): x, y, z, ..., frame.")
 
     keep = np.ones(len(dataset), dtype=bool)
-    report = BeadReport(bin_size_nm=max_drift_nm)
+    report = BeadReport(bin_size_nm=max_drift_nm, in_bead=np.zeros(len(dataset), dtype=bool))
     xyz = np.asarray(dataset[:, :3], dtype=float)
     frames = np.asarray(dataset[:, -1], dtype=float)
     valid = np.flatnonzero(np.isfinite(xyz).all(axis=1) & np.isfinite(frames))
@@ -225,6 +229,7 @@ def thin_beads(dataset, max_drift_nm, factor=BEAD_FACTOR):
     centers = np.column_stack([
         np.bincount(member_bead, weights=xyz[valid[members], axis], minlength=n_beads)
         for axis in range(3)]) / locs_per_bead[:, None]
+    report.in_bead[valid[members]] = True
     report.n_beads = int(n_beads)
     report.n_locs_removed = int(np.count_nonzero(~kept))
     report.n_bead_locs = int(len(members))
